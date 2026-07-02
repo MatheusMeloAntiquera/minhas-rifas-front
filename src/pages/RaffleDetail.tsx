@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useUser } from '@clerk/clerk-react';
 import { getRaffle } from '../api/raffles';
 import { createTicket } from '../api/tickets';
 import { ApiError } from '../api/client';
-import { useUser } from '../context/UserContext';
 import type { RaffleDetail as RaffleDetailType } from '../types';
 import { Spinner, ErrorState } from '../components/ui';
 import { Modal } from '../components/Modal';
@@ -14,6 +14,7 @@ export function RaffleDetail() {
   const { raffleId } = useParams();
   const { user } = useUser();
   const navigate = useNavigate();
+  const currentUserId = user?.id;
 
   const [raffle, setRaffle] = useState<RaffleDetailType | null>(null);
   const [loading, setLoading] = useState(true);
@@ -28,10 +29,10 @@ export function RaffleDetail() {
 
   const load = useCallback(
     (signal?: AbortSignal) => {
-      if (!user || !Number.isInteger(id)) return;
+      if (!Number.isInteger(id)) return;
       setLoading(true);
       setError('');
-      getRaffle(user.id, id, signal)
+      getRaffle(id, signal)
         .then(setRaffle)
         .catch((err) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -39,7 +40,7 @@ export function RaffleDetail() {
         })
         .finally(() => setLoading(false));
     },
-    [user, id],
+    [id],
   );
 
   useEffect(() => {
@@ -49,11 +50,11 @@ export function RaffleDetail() {
   }, [load]);
 
   async function handleBuy() {
-    if (!user || !raffle) return;
+    if (!raffle) return;
     setBuying(true);
     setBuyError('');
     try {
-      await createTicket({ user_id: user.id, raffle_id: raffle.id });
+      await createTicket({ raffle_id: raffle.id });
       setConfirmOpen(false);
       setJustBought(true);
       load(); // recarrega tickets_sold
@@ -111,7 +112,7 @@ export function RaffleDetail() {
             <li><span className="k">Data do sorteio</span><span className="v">{formatDateTime(raffle.draw_date)}</span></li>
             <li><span className="k">Criada em</span><span className="v">{formatDateTime(raffle.created_at)}</span></li>
             <li><span className="k">Última atualização</span><span className="v">{formatDateTime(raffle.updated_at)}</span></li>
-            <li><span className="k">Organizador</span><span className="v">Usuário #{raffle.user_id}</span></li>
+            <li><span className="k">Organizador</span><span className="v">{raffle.user_id === currentUserId ? 'Você' : 'Outro usuário'}</span></li>
             <li><span className="k">ID da rifa</span><span className="v">#{raffle.id}</span></li>
           </ul>
         </div>

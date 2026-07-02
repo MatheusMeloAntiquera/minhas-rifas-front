@@ -1,14 +1,14 @@
 import { api } from './client';
 import type { Raffle, RaffleDetail, RaffleInput } from '../types';
 
-// POST /raffles
+// POST /raffles  (o user_id vem do token de sessão)
 export const createRaffle = (input: RaffleInput) =>
   api.post<Raffle>('/raffles', input);
 
-// GET /users/{id}/raffles
-export const listRafflesByUser = (userId: number, signal?: AbortSignal) =>
-  api.get<Raffle[]>(`/users/${userId}/raffles`, signal);
+// GET /raffles  (rifas do usuário autenticado)
+export const listRaffles = (signal?: AbortSignal) =>
+  api.get<Raffle[]>('/raffles', signal);
 
-// GET /users/{id}/raffles/{raffle_id}
-export const getRaffle = (userId: number, raffleId: number, signal?: AbortSignal) =>
-  api.get<RaffleDetail>(`/users/${userId}/raffles/${raffleId}`, signal);
+// GET /raffles/{raffle_id}
+export const getRaffle = (raffleId: number, signal?: AbortSignal) =>
+  api.get<RaffleDetail>(`/raffles/${raffleId}`, signal);

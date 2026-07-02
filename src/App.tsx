@@ -1,35 +1,111 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { useUser } from './context/UserContext';
+import {
+  SignedIn,
+  SignedOut,
+  SignIn,
+  SignUp,
+  useAuth,
+} from '@clerk/clerk-react';
 import { Layout } from './components/Layout';
-import { Onboarding } from './pages/Onboarding';
 import { RafflesList } from './pages/RafflesList';
 import { RaffleDetail } from './pages/RaffleDetail';
 import { CreateRaffle } from './pages/CreateRaffle';
 import { MyTickets } from './pages/MyTickets';
 import { Profile } from './pages/Profile';
+import { Spinner } from './components/ui';
 
-// Protege as rotas que dependem de um usuário atual definido.
-function RequireUser({ children }: { children: JSX.Element }) {
-  const { user } = useUser();
-  return user ? children : <Navigate to="/" replace />;
+// Exige sessão do Clerk; sem ela, manda para a tela de login.
+function RequireAuth({ children }: { children: JSX.Element }) {
+  return (
+    <>
+      <SignedIn>{children}</SignedIn>
+      <SignedOut>
+        <Navigate to="/entrar" replace />
+      </SignedOut>
+    </>
+  );
+}
+
+// Rotas públicas de auth: se já estiver logado, vai direto para as rifas.
+function RedirectIfSignedIn({ children }: { children: JSX.Element }) {
+  return (
+    <>
+      <SignedIn>
+        <Navigate to="/rifas" replace />
+      </SignedIn>
+      <SignedOut>{children}</SignedOut>
+    </>
+  );
 }
 
 export default function App() {
-  const { user } = useUser();
+  const { isLoaded } = useAuth();
+
+  // Evita "flicker" enquanto o Clerk resolve o estado da sessão.
+  if (!isLoaded) {
+    return (
+      <div className="auth-wrap">
+        <Spinner label="Carregando..." />
+      </div>
+    );
+  }
 
   return (
     <Routes>
-      {/* Onboarding: se já houver usuário, vai direto para as rifas. */}
+      {/* Login e cadastro usam os componentes prontos do Clerk (e-mail+senha e
+          Google). O catch-all (/*) cobre os passos internos do fluxo. */}
       <Route
-        path="/"
-        element={user ? <Navigate to="/rifas" replace /> : <Onboarding />}
+        path="/entrar/*"
+        element={
+          <RedirectIfSignedIn>
+            <div className="auth-wrap">
+              <SignIn
+                routing="path"
+                path="/entrar"
+                signUpUrl="/cadastro"
+                forceRedirectUrl="/rifas"
+              />
+            </div>
+          </RedirectIfSignedIn>
+        }
+      />
+      <Route
+        path="/cadastro/*"
+        element={
+          <RedirectIfSignedIn>
+            <div className="auth-wrap">
+              <SignUp
+                routing="path"
+                path="/cadastro"
+                signInUrl="/entrar"
+                forceRedirectUrl="/rifas"
+              />
+            </div>
+          </RedirectIfSignedIn>
+        }
       />
 
+      {/* Raiz: decide o destino conforme o estado de autenticação. */}
+      <Route
+        path="/"
+        element={
+          <>
+            <SignedIn>
+              <Navigate to="/rifas" replace />
+            </SignedIn>
+            <SignedOut>
+              <Navigate to="/entrar" replace />
+            </SignedOut>
+          </>
+        }
+      />
+
+      {/* Rotas protegidas. */}
       <Route
         element={
-          <RequireUser>
+          <RequireAuth>
             <Layout />
-          </RequireUser>
+          </RequireAuth>
         }
       >
         <Route path="/rifas" element={<RafflesList />} />

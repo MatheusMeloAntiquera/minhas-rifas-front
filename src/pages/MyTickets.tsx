@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { listTicketsByUser } from '../api/tickets';
-import { listRafflesByUser } from '../api/raffles';
+import { listTickets } from '../api/tickets';
+import { listRaffles } from '../api/raffles';
 import { ApiError } from '../api/client';
-import { useUser } from '../context/UserContext';
 import type { Raffle, Ticket } from '../types';
 import { Spinner, ErrorState, EmptyState } from '../components/ui';
 import { TicketIcon } from '../components/icons';
 import { formatCurrency, formatDateTime } from '../lib/format';
 
 export function MyTickets() {
-  const { user } = useUser();
   const [searchParams, setSearchParams] = useSearchParams();
   const raffleFilter = searchParams.get('raffle_id') ?? '';
 
@@ -28,23 +26,21 @@ export function MyTickets() {
 
   // Carrega as rifas do usuário uma vez (para o filtro e para os títulos).
   useEffect(() => {
-    if (!user) return;
     const ctrl = new AbortController();
-    listRafflesByUser(user.id, ctrl.signal)
+    listRaffles(ctrl.signal)
       .then((data) => setRaffles(data ?? []))
       .catch(() => {
         /* filtro/títulos são complementares; ignoramos falhas aqui */
       });
     return () => ctrl.abort();
-  }, [user]);
+  }, []);
 
   const load = useCallback(
     (signal?: AbortSignal) => {
-      if (!user) return;
       setLoading(true);
       setError('');
       const raffleId = raffleFilter ? Number(raffleFilter) : undefined;
-      listTicketsByUser(user.id, raffleId, signal)
+      listTickets(raffleId, signal)
         .then((data) => setTickets(data ?? []))
         .catch((err) => {
           if (err instanceof DOMException && err.name === 'AbortError') return;
@@ -52,7 +48,7 @@ export function MyTickets() {
         })
         .finally(() => setLoading(false));
     },
-    [user, raffleFilter],
+    [raffleFilter],
   );
 
   useEffect(() => {

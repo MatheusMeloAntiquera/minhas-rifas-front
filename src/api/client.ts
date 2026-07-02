@@ -15,6 +15,19 @@ export class ApiError extends Error {
   }
 }
 
+// A API exige `Authorization: Bearer <token>` (token de sessão do Clerk). O token
+// é obtido sob demanda a cada requisição via este getter, registrado pelo
+// ClerkTokenBridge (que tem acesso ao hook useAuth). Assim o cliente continua
+// sendo um módulo simples, sem depender de React, e nada é persistido: o Clerk
+// emite um token de vida curta e o renova automaticamente.
+type TokenGetter = () => Promise<string | null>;
+
+let tokenGetter: TokenGetter | null = null;
+
+export function setTokenGetter(getter: TokenGetter | null): void {
+  tokenGetter = getter;
+}
+
 interface RequestOptions {
   method?: string;
   body?: unknown;
@@ -24,11 +37,17 @@ interface RequestOptions {
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, signal } = options;
 
+  const headers: Record<string, string> = {};
+  if (body) headers['Content-Type'] = 'application/json';
+
+  const token = tokenGetter ? await tokenGetter() : null;
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: body ? JSON.stringify(body) : undefined,
       signal,
     });

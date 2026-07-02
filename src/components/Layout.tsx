@@ -1,23 +1,8 @@
-import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
-import { useUser } from '../context/UserContext';
+import { NavLink, Link, Outlet } from 'react-router-dom';
+import { UserButton } from '@clerk/clerk-react';
 import { TrophyIcon, TicketIcon } from './icons';
 
-function initials(user: { name?: string; id: number }): string {
-  if (user.name && user.name.trim()) {
-    return user.name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase())
-      .join('');
-  }
-  return `#${user.id}`;
-}
-
 export function Layout() {
-  const { user } = useUser();
-  const navigate = useNavigate();
-
   return (
     <div className="app-shell">
       <header className="navbar">
@@ -38,17 +23,12 @@ export function Layout() {
 
           <div className="nav-spacer" />
 
-          {user && (
-            <button
-              className="nav-user"
-              onClick={() => navigate('/perfil')}
-              style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}
-              title="Ver perfil"
-            >
-              <span>{user.name || `Usuário #${user.id}`}</span>
-              <span className="avatar">{initials(user)}</span>
-            </button>
-          )}
+          {/* Menu do usuário do Clerk: gerenciar conta e sair. */}
+          <UserButton
+            userProfileUrl="/perfil"
+            userProfileMode="navigation"
+            afterSignOutUrl="/entrar"
+          />
         </div>
       </header>
 

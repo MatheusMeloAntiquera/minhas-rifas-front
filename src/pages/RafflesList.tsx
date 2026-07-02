@@ -1,35 +1,29 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { listRafflesByUser } from '../api/raffles';
+import { listRaffles } from '../api/raffles';
 import { ApiError } from '../api/client';
-import { useUser } from '../context/UserContext';
 import type { Raffle } from '../types';
 import { Spinner, ErrorState, EmptyState } from '../components/ui';
 import { PlusIcon, TrophyIcon, CalendarIcon } from '../components/icons';
 import { formatCurrency, formatDate, isPast } from '../lib/format';
 
 export function RafflesList() {
-  const { user } = useUser();
   const navigate = useNavigate();
   const [raffles, setRaffles] = useState<Raffle[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const load = useCallback(
-    (signal?: AbortSignal) => {
-      if (!user) return;
-      setLoading(true);
-      setError('');
-      listRafflesByUser(user.id, signal)
-        .then((data) => setRaffles(data ?? []))
-        .catch((err) => {
-          if (err instanceof DOMException && err.name === 'AbortError') return;
-          setError(err instanceof ApiError ? err.message : 'Erro ao carregar rifas.');
-        })
-        .finally(() => setLoading(false));
-    },
-    [user],
-  );
+  const load = useCallback((signal?: AbortSignal) => {
+    setLoading(true);
+    setError('');
+    listRaffles(signal)
+      .then((data) => setRaffles(data ?? []))
+      .catch((err) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        setError(err instanceof ApiError ? err.message : 'Erro ao carregar rifas.');
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
     const ctrl = new AbortController();

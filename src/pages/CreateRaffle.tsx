@@ -2,11 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createRaffle } from '../api/raffles';
 import { ApiError } from '../api/client';
-import { useUser } from '../context/UserContext';
 import { ArrowLeftIcon } from '../components/icons';
 
 export function CreateRaffle() {
-  const { user } = useUser();
   const navigate = useNavigate();
 
   const [title, setTitle] = useState('');
@@ -18,7 +16,6 @@ export function CreateRaffle() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!user) return;
     setError('');
 
     const value = Number(valueTicket);
@@ -37,7 +34,6 @@ export function CreateRaffle() {
         title: title.trim(),
         description: description.trim(),
         value_ticket: value,
-        user_id: user.id,
         // Converte "datetime-local" para ISO 8601 (RFC3339) esperado pela API.
         draw_date: new Date(drawDate).toISOString(),
       });

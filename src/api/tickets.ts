@@ -1,16 +1,12 @@
 import { api } from './client';
 import type { Ticket, TicketInput } from '../types';
 
-// POST /tickets
+// POST /tickets  (o user_id vem do token de sessão)
 export const createTicket = (input: TicketInput) =>
   api.post<Ticket>('/tickets', input);
 
-// GET /users/{id}/tickets  (aceita query opcional ?raffle_id=)
-export const listTicketsByUser = (
-  userId: number,
-  raffleId?: number,
-  signal?: AbortSignal,
-) => {
+// GET /tickets  (tickets do usuário autenticado; aceita query opcional ?raffle_id=)
+export const listTickets = (raffleId?: number, signal?: AbortSignal) => {
   const query = raffleId ? `?raffle_id=${raffleId}` : '';
-  return api.get<Ticket[]>(`/users/${userId}/tickets${query}`, signal);
+  return api.get<Ticket[]>(`/tickets${query}`, signal);
 };
